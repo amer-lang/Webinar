@@ -1,0 +1,531 @@
+/*
+ * Design: Glassmorphism SaaS — Light blue gradient, frosted glass panels, gradient text accents
+ * Enhanced: Logo image, Claude-style store grid, WebinarJam embed button
+ * Typography: Space Grotesk (headlines), Inter (body)
+ * Palette: #FFFFFF → #E8F4FD → #D0E8F7 bg, #0F172A text, #3B82F6 → #8B5CF6 accent
+ */
+
+import { useState, useEffect, useRef } from "react";
+import {
+  Shield, Zap, Store, Users, Star,
+  Sparkles, TrendingUp, Package, ArrowRight
+} from "lucide-react";
+
+const LOGO = "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/white_7f81faf5.png";
+const HERO_BG = "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/hero-bg-QZPt2i5HqNAgwyssmeKvXv.webp";
+
+const STORES = [
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883170964_womenclothing_e4612ffa.jpg", label: "Women's Clothing" },
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883197468_jewelrystore_2b6ec7d9.jpg", label: "Jewelry Store" },
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883220314_cosmetics-1-(1)_d1642a90.jpg", label: "Cosmetics" },
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883248216_petstore1_7f6147e4.jpg", label: "Pet Supplies" },
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883269482_furniture-1-_7be660c2.jpg", label: "Furniture" },
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883454583_elctricstore_02af9fe5.jpg", label: "Electronics" },
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883456618_fitnessstore-1-_8a86c51c.jpg", label: "Fitness" },
+  { img: "https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/1720883460405_babyclothing-1-_946a1ecf.jpg", label: "Baby Clothing" },
+];
+
+// ─── Countdown Timer Hook ───
+function useCountdown(targetDate: Date) {
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date().getTime();
+      const diff = targetDate.getTime() - now;
+      if (diff <= 0) { setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 }); return; }
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / (1000 * 60)) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [targetDate]);
+  return timeLeft;
+}
+
+// ─── Intersection Observer Hook ───
+function useInView(threshold = 0.12) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setVisible(true); obs.disconnect(); } },
+      { threshold }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [threshold]);
+  return { ref, visible };
+}
+
+// ─── Section Wrapper ───
+function FadeUp({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+  const { ref, visible } = useInView();
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"} ${className}`}
+      style={{ transitionDelay: `${delay}ms`, transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// ─── Countdown Box with Gradient Numbers ───
+function CountdownBox({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="flex flex-col items-center">
+      <div
+        className="w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] rounded-2xl flex items-center justify-center"
+        style={{ background: "linear-gradient(135deg, rgba(59,130,246,0.1), rgba(139,92,246,0.1))", border: "1px solid rgba(59,130,246,0.15)" }}
+      >
+        <span
+          className="text-2xl sm:text-3xl font-extrabold font-[family-name:var(--font-heading)] leading-none"
+          style={{ background: "linear-gradient(135deg, #3B82F6, #8B5CF6)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
+        >
+          {String(value).padStart(2, "0")}
+        </span>
+      </div>
+      <span className="text-[10px] text-[#94A3B8] uppercase tracking-[0.1em] mt-1.5 font-bold">{label}</span>
+    </div>
+  );
+}
+
+// ─── Countdown Separator ───
+function CountdownSep() {
+  return (
+    <span
+      className="text-xl sm:text-2xl font-bold self-start mt-4 sm:mt-5"
+      style={{ background: "linear-gradient(135deg, #3B82F6, #8B5CF6)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
+    >
+      :
+    </span>
+  );
+}
+
+// ─── WebinarJam Button ───
+function WebinarJamButton({ className = "" }: { className?: string }) {
+  return (
+    <div className={`text-center ${className}`}>
+      <button
+        type="button"
+        className="wj-embed-button gradient-btn px-10 sm:px-16 py-4 sm:py-5 rounded-xl text-lg sm:text-xl font-bold font-[family-name:var(--font-heading)] inline-flex items-center gap-2 whitespace-normal leading-snug"
+        data-webinarhash="69zz7b02"
+      >
+        Register for the Live Store Build Training <ArrowRight className="w-5 h-5 flex-shrink-0" />
+      </button>
+    </div>
+  );
+}
+
+// ─── Main Page ───
+export default function Home() {
+  // March 1st, 2026 at 4:00 PM PST = midnight UTC March 2nd
+  const [targetDate] = useState(() => new Date('2026-03-02T00:00:00Z'));
+  const countdown = useCountdown(targetDate);
+  const [scrolled, setScrolled] = useState(false);
+  const [showSticky, setShowSticky] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 20);
+      setShowSticky(window.scrollY > 700);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+  return (
+    <div className="min-h-screen overflow-x-hidden" style={{ background: "linear-gradient(180deg, #FFFFFF 0%, #E8F4FD 35%, #D0E8F7 65%, #E8F4FD 100%)" }}>
+
+      {/* ═══ Ambient Background Blobs ═══ */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <div className="absolute -top-24 -right-36 w-[600px] h-[600px] rounded-full opacity-30" style={{ background: "radial-gradient(circle, rgba(59,130,246,0.2), transparent 70%)", filter: "blur(120px)" }} />
+        <div className="absolute bottom-[20%] -left-24 w-[500px] h-[500px] rounded-full opacity-25" style={{ background: "radial-gradient(circle, rgba(139,92,246,0.18), transparent 70%)", filter: "blur(120px)" }} />
+      </div>
+
+      {/* ═══════════ TOP NAV ═══════════ */}
+      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/70 backdrop-blur-xl shadow-[0_1px_12px_rgba(15,23,42,0.06)]" : ""}`}>
+        <div className="container mx-auto px-4 py-3 flex items-center justify-center sm:justify-between">
+          <a href="#" className="flex items-center">
+            <img src={LOGO} alt="Ecom Websites" className="h-7 sm:h-8 object-contain" />
+          </a>
+          <button
+            onClick={scrollToTop}
+            className="hidden sm:flex gradient-btn px-5 py-2.5 rounded-full text-sm font-semibold items-center gap-1.5"
+          >
+            Register Free <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </nav>
+
+      {/* ═══════════ HERO ═══════════ */}
+      <section className="relative flex items-center overflow-hidden pt-16" id="hero">
+        {/* Background image */}
+        <div className="absolute inset-0 opacity-30 z-0">
+          <img src={HERO_BG} alt="" className="w-full h-full object-cover" />
+        </div>
+        <div className="absolute inset-0 z-0" style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(232,244,253,0.5) 100%)" }} />
+
+        <div className="relative z-10 container mx-auto px-4 py-4 sm:py-8">
+          <div className="max-w-4xl mx-auto text-center">
+            <FadeUp>
+              <span className="inline-flex items-center gap-2 bg-white/80 backdrop-blur-xl border border-red-200/40 rounded-full px-4 sm:px-5 py-2 mb-4 whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse-dot flex-shrink-0" />
+                <span className="text-[11px] sm:text-[13px] font-semibold text-[#0F172A] tracking-wide uppercase">Live Training — March 1st, 4 PM PST</span>
+              </span>
+            </FadeUp>
+
+            <FadeUp delay={80}>
+              <h1 className="text-[clamp(36px,5.5vw,64px)] font-extrabold font-[family-name:var(--font-heading)] text-[#0F172A] leading-[1.08] tracking-[-0.03em] mb-6">
+                We'll Build You a{" "}
+                <span className="gradient-text">$5,000 Shopify Store</span>{" "}
+                in 10 Minutes —{" "}
+                <span className="gradient-text">For Free</span>
+              </h1>
+            </FadeUp>
+
+            <FadeUp delay={160}>
+              <p className="text-[clamp(16px,2vw,19px)] text-[#475569] leading-relaxed mb-10 max-w-2xl mx-auto">
+                Join 200,000+ people who skipped the $2,000 courses and got a done-for-you store with 30 products, custom branding, and a traffic playbook. <strong className="text-[#0F172A]">No experience needed.</strong>
+              </p>
+            </FadeUp>
+
+            {/* Date & Time Banner */}
+            <FadeUp delay={200}>
+              <div className="glass-card-strong rounded-2xl px-8 py-5 inline-flex flex-col sm:flex-row items-center gap-4 sm:gap-8 mb-10">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#8B5CF6] flex items-center justify-center text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  </div>
+                  <div className="text-left">
+                    <p className="text-[11px] font-semibold text-[#8B5CF6] uppercase tracking-[0.08em]">Date</p>
+                    <p className="text-[17px] font-bold text-[#0F172A] font-[family-name:var(--font-heading)]">March 1st, 2026</p>
+                  </div>
+                </div>
+                <div className="hidden sm:block w-px h-10 bg-[#E2E8F0]" />
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9] flex items-center justify-center text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </div>
+                  <div className="text-left">
+                    <p className="text-[11px] font-semibold text-[#8B5CF6] uppercase tracking-[0.08em]">Time</p>
+                    <p className="text-[17px] font-bold text-[#0F172A] font-[family-name:var(--font-heading)]">4:00 PM PST</p>
+                  </div>
+                </div>
+              </div>
+            </FadeUp>
+
+            {/* WebinarJam CTA */}
+            <FadeUp delay={280}>
+              <WebinarJamButton className="mb-8" />
+            </FadeUp>
+
+            {/* Countdown + Social Proof Combined */}
+            <FadeUp delay={360}>
+              <div className="glass-card-strong rounded-2xl px-6 sm:px-10 py-6 inline-block">
+                <p className="text-[11px] font-bold text-[#8B5CF6] uppercase tracking-[0.12em] mb-4">
+                  Training goes live in
+                </p>
+                <div className="flex items-start gap-2 sm:gap-3 justify-center mb-5">
+                  <CountdownBox value={countdown.days} label="Days" />
+                  <CountdownSep />
+                  <CountdownBox value={countdown.hours} label="Hours" />
+                  <CountdownSep />
+                  <CountdownBox value={countdown.minutes} label="Min" />
+                  <CountdownSep />
+                  <CountdownBox value={countdown.seconds} label="Sec" />
+                </div>
+                <div className="border-t border-[#E2E8F0] pt-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-[13px]">
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-yellow-400">★★★★★</span>
+                    <strong className="text-[#0F172A]">4.8/5</strong>
+                    <span className="text-[#64748B]">Trustpilot</span>
+                  </span>
+                  <span className="w-px h-4 bg-[#CBD5E1] hidden sm:block" />
+                  <span className="flex items-center gap-1.5">
+                    <Store className="w-3.5 h-3.5 text-[#3B82F6]" />
+                    <strong className="text-[#0F172A]">200K+</strong>
+                    <span className="text-[#64748B]">Stores Built</span>
+                  </span>
+                  <span className="w-px h-4 bg-[#CBD5E1] hidden sm:block" />
+                  <span className="flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-[#8B5CF6]" />
+                    <strong className="text-[#0F172A]">#1 Shopify Coach</strong>
+                  </span>
+                </div>
+              </div>
+            </FadeUp>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ WHAT YOU'LL LEARN ═══════════ */}
+      <section className="py-24 sm:py-32 relative z-10">
+        <div className="container mx-auto px-4">
+          <FadeUp>
+            <div className="text-center mb-16">
+              <p className="text-[13px] font-semibold text-[#3B82F6] uppercase tracking-[0.08em] mb-3">What You'll Discover</p>
+              <h2 className="text-[clamp(30px,4vw,44px)] font-extrabold font-[family-name:var(--font-heading)] text-[#0F172A] tracking-[-0.02em]">
+                Three Breakthroughs in <span className="gradient-text">One Session</span>
+              </h2>
+            </div>
+          </FadeUp>
+
+          <div className="grid md:grid-cols-3 gap-6 lg:gap-8 max-w-5xl mx-auto">
+            {[
+              {
+                icon: <TrendingUp className="w-6 h-6" />,
+                title: "Why 99% of Shopify Stores Fail",
+                desc: "And the one thing the top 1% do differently. We'll show you the exact framework used by stores generating $10K+ per month.",
+                gradient: "from-blue-500 to-blue-600",
+              },
+              {
+                icon: <Zap className="w-6 h-6" />,
+                title: "The 10-Minute Store Build",
+                desc: "Watch us build, stock, and launch your store live — while you sit back. 30 products, custom branding, optimized pages — all done in real time.",
+                gradient: "from-violet-500 to-purple-600",
+              },
+              {
+                icon: <Package className="w-6 h-6" />,
+                title: "The Free Traffic Playbook",
+                desc: "The exact system our stores use to get their first sale without paid ads. Organic strategies that drive consistent revenue from day one.",
+                gradient: "from-indigo-500 to-blue-600",
+              },
+            ].map((card, i) => (
+              <FadeUp key={i} delay={i * 120}>
+                <div className="glass-card rounded-2xl p-8 h-full transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_16px_48px_rgba(15,23,42,0.1)] group">
+                  <div className={`w-[52px] h-[52px] rounded-[14px] bg-gradient-to-br ${card.gradient} flex items-center justify-center text-white mb-6 shadow-[0_4px_12px_rgba(59,130,246,0.25)] group-hover:scale-105 transition-transform`}>
+                    {card.icon}
+                  </div>
+                  <h3 className="text-xl font-bold font-[family-name:var(--font-heading)] text-[#0F172A] mb-3 leading-tight">{card.title}</h3>
+                  <p className="text-[15px] text-[#475569] leading-relaxed">{card.desc}</p>
+                </div>
+              </FadeUp>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ STORE SHOWCASE — Claude-style Grid ═══════════ */}
+      <section className="py-20 sm:py-28 relative z-10">
+        <div className="container mx-auto px-4">
+          <FadeUp>
+            <div className="text-center mb-14">
+              <p className="text-[13px] font-semibold text-[#8B5CF6] uppercase tracking-[0.08em] mb-3">Real Results</p>
+              <h2 className="text-[clamp(30px,4vw,44px)] font-extrabold font-[family-name:var(--font-heading)] text-[#0F172A] tracking-[-0.02em] mb-4">
+                Stores We've Built for <span className="gradient-text">Real People</span>
+              </h2>
+              <p className="text-lg text-[#475569] max-w-2xl mx-auto">
+                Every store is custom-built, branded, and loaded with products — ready to sell.
+              </p>
+            </div>
+          </FadeUp>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
+            {STORES.map((store, i) => (
+              <FadeUp key={i} delay={i * 80}>
+                <div className="store-card rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_48px_rgba(15,23,42,0.12)] cursor-pointer group">
+                  <div className="overflow-hidden">
+                    <img
+                      src={store.img}
+                      alt={store.label}
+                      className="w-full h-[240px] object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="store-card-label px-4 py-3">
+                    <span className="text-[13px] font-semibold text-[#475569]">{store.label}</span>
+                  </div>
+                </div>
+              </FadeUp>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ HOW IT WORKS ═══════════ */}
+      <section className="py-24 sm:py-32 relative z-10">
+        <div className="container mx-auto px-4">
+          <FadeUp>
+            <div className="text-center mb-16">
+              <p className="text-[13px] font-semibold text-[#3B82F6] uppercase tracking-[0.08em] mb-3">Simple Process</p>
+              <h2 className="text-[clamp(30px,4vw,44px)] font-extrabold font-[family-name:var(--font-heading)] text-[#0F172A] tracking-[-0.02em]">
+                Three Steps to <span className="gradient-text">Your Store</span>
+              </h2>
+            </div>
+          </FadeUp>
+
+          <div className="grid md:grid-cols-3 gap-10 max-w-4xl mx-auto">
+            {[
+              { step: "01", title: "Register Free", desc: "Sign up for the live training. Takes 30 seconds. No card needed.", icon: <Sparkles className="w-6 h-6" /> },
+              { step: "02", title: "Watch Us Build", desc: "We build your store live in 10 minutes. You pick the niche, we do the rest.", icon: <Zap className="w-6 h-6" /> },
+              { step: "03", title: "Launch & Sell", desc: "Your store goes live with 30 products, branding, and a traffic playbook.", icon: <TrendingUp className="w-6 h-6" /> },
+            ].map((item, i) => (
+              <FadeUp key={i} delay={i * 120}>
+                <div className="text-center">
+                  <div className="relative inline-flex mb-6">
+                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#3B82F6]/10 to-[#8B5CF6]/10 flex items-center justify-center">
+                      <span
+                        className="text-3xl font-extrabold font-[family-name:var(--font-heading)]"
+                        style={{ background: "linear-gradient(135deg, #3B82F6, #8B5CF6)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
+                      >
+                        {item.step}
+                      </span>
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-bold font-[family-name:var(--font-heading)] text-[#0F172A] mb-3">{item.title}</h3>
+                  <p className="text-[#475569] leading-relaxed">{item.desc}</p>
+                </div>
+              </FadeUp>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ ABOUT THE HOST ═══════════ */}
+      <section className="py-20 sm:py-28 relative z-10">
+        <div className="container mx-auto px-4">
+          <FadeUp>
+            <div className="glass-card-strong rounded-3xl p-8 sm:p-12 max-w-4xl mx-auto">
+              <div className="flex flex-col md:flex-row items-center gap-10 md:gap-14">
+                {/* Photo */}
+                <div className="flex-shrink-0">
+                  <div className="w-[200px] h-[200px] rounded-full border-[3px] border-white/50 shadow-[0_8px_32px_rgba(59,130,246,0.15)] overflow-hidden">
+                    <img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663375529572/oJiiobcsmfB7cTgsb5zjVT/WhatsAppImage2026-02-28at1.04.19AM_867437ec.jpeg" alt="Amer Barham" className="w-full h-full object-cover object-top" />
+                  </div>
+                </div>
+                {/* Bio */}
+                <div className="text-center md:text-left flex-1">
+                  <p className="text-[13px] font-semibold text-[#8B5CF6] uppercase tracking-[0.08em] mb-2">Your Host</p>
+                  <h3 className="text-[clamp(28px,3.5vw,38px)] font-extrabold font-[family-name:var(--font-heading)] text-[#0F172A] mb-2 tracking-[-0.02em]">Amer Barham</h3>
+                  <p className="text-[16px] font-semibold text-[#3B82F6] mb-4">Shopify's #1 Commerce Coach — North America</p>
+                  <p className="text-[16px] text-[#475569] leading-[1.7] max-w-[520px]">
+                    He's helped 200,000+ people launch their first online store — and he'll build yours live on this training. No fluff, no upsells, just a real store built in real time.
+                  </p>
+                  <div className="flex gap-8 mt-6 justify-center md:justify-start">
+                    {[
+                      { num: "200K+", label: "Stores Built" },
+                      { num: "4.8★", label: "Trustpilot" },
+                      { num: "#1", label: "Shopify Coach" },
+                    ].map((stat, i) => (
+                      <div key={i} className="text-left">
+                        <div
+                          className="text-[28px] font-extrabold font-[family-name:var(--font-heading)] leading-none"
+                          style={{ background: "linear-gradient(135deg, #3B82F6, #8B5CF6)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
+                        >
+                          {stat.num}
+                        </div>
+                        <div className="text-[13px] text-[#94A3B8] font-medium mt-1">{stat.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </FadeUp>
+        </div>
+      </section>
+
+      {/* ═══════════ TESTIMONIALS ═══════════ */}
+      <section className="py-20 sm:py-28 relative z-10">
+        <div className="container mx-auto px-4">
+          <FadeUp>
+            <div className="text-center mb-16">
+              <p className="text-[13px] font-semibold text-[#3B82F6] uppercase tracking-[0.08em] mb-3">Success Stories</p>
+              <h2 className="text-[clamp(30px,4vw,44px)] font-extrabold font-[family-name:var(--font-heading)] text-[#0F172A] tracking-[-0.02em]">
+                Real People. <span className="gradient-text">Real Results.</span>
+              </h2>
+            </div>
+          </FadeUp>
+
+          <div className="grid md:grid-cols-3 gap-6 lg:gap-8 max-w-5xl mx-auto">
+            {[
+              { name: "Sarah J.", role: "Stay-at-home mom", quote: "I signed up on a Monday. By Friday my store was live. I got my first sale the following week — from my phone while my kids were napping.", result: "First sale in 5 days" },
+              { name: "Marcus T.", role: "Full-time accountant", quote: "I spend maybe 30 minutes a day on it. The store was built for me, the products were loaded — I just had to follow the traffic guide.", result: "First sale in 7 days" },
+              { name: "David & Lisa", role: "Retired couple", quote: "We're not tech people at all. The team built everything. We just wanted something to do together — and now we have a real little business.", result: "First sale in 10 days" },
+            ].map((t, i) => (
+              <FadeUp key={i} delay={i * 120}>
+                <div className="glass-card rounded-2xl p-8 h-full flex flex-col transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_16px_48px_rgba(15,23,42,0.1)]">
+                  <div className="flex items-center gap-0.5 mb-4">
+                    {[...Array(5)].map((_, j) => (
+                      <Star key={j} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                    ))}
+                  </div>
+                  <p className="text-[15px] text-[#475569] leading-relaxed italic flex-1 mb-6">"{t.quote}"</p>
+                  <div className="border-t border-[#E2E8F0] pt-4">
+                    <p className="font-bold text-[#0F172A] font-[family-name:var(--font-heading)]">{t.name}</p>
+                    <p className="text-sm text-[#64748B]">{t.role}</p>
+                    <p
+                      className="text-sm font-semibold mt-2"
+                      style={{ background: "linear-gradient(135deg, #3B82F6, #8B5CF6)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}
+                    >
+                      {t.result}
+                    </p>
+                  </div>
+                </div>
+              </FadeUp>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════ FINAL CTA ═══════════ */}
+      <section className="py-20 sm:py-28 relative z-10">
+        <div className="container mx-auto px-4">
+          <FadeUp>
+            <div className="text-center max-w-2xl mx-auto">
+              <h2 className="text-[clamp(32px,4.5vw,52px)] font-extrabold font-[family-name:var(--font-heading)] text-[#0F172A] tracking-[-0.03em] mb-4">
+                Your Store Is <span className="gradient-text">One Click Away</span>
+              </h2>
+              <p className="text-[clamp(16px,2vw,18px)] text-[#475569] mb-4 leading-relaxed">
+                This isn't a course. This isn't a PDF. We literally build your store for you. <strong className="text-[#0F172A]">Free.</strong>
+              </p>
+              <p className="text-[17px] font-bold text-[#0F172A] font-[family-name:var(--font-heading)] mb-10">
+                Join us live — <span className="gradient-text">March 1st at 4:00 PM PST</span>
+              </p>
+              <WebinarJamButton />
+            </div>
+          </FadeUp>
+        </div>
+      </section>
+
+      {/* ═══════════ FOOTER ═══════════ */}
+      <footer className="py-8 border-t border-[#0F172A]/5 relative z-10">
+        <div className="container mx-auto px-4 text-center">
+          <p className="text-sm text-[#94A3B8]">
+            © {new Date().getFullYear()} Ecom Websites. All rights reserved. | This site is not a part of Shopify Inc.
+          </p>
+        </div>
+      </footer>
+
+      {/* ═══════════ DARK STICKY BOTTOM BAR ═══════════ */}
+      <div
+        className={`fixed bottom-0 left-0 right-0 z-50 transition-all duration-500 ${showSticky ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"}`}
+      >
+        <div className="bg-[#0F172A]/92 backdrop-blur-xl border-t border-white/[0.08] py-3.5 px-4">
+          <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-[15px] font-semibold text-white">
+              <span className="text-yellow-400">⚡</span> Live Training: <span className="text-yellow-400 font-bold">March 1st at 4:00 PM PST</span> — Limited spots
+            </p>
+            <button
+              type="button"
+              className="wj-embed-button gradient-btn px-7 py-2.5 rounded-full text-sm font-bold whitespace-nowrap flex items-center gap-1.5"
+              data-webinarhash="69zz7b02"
+            >
+              Register Now <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
